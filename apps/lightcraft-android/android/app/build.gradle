@@ -1,0 +1,82 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Release signing key: ~/kunci/rona.keystore.txt (KEYSTORE=, ALIAS=, SANDI=), never in the repo.
+def kunci = new Properties()
+def berkasKunci = new File(System.getProperty("user.home"), "kunci/rona.keystore.txt")
+if (berkasKunci.exists()) { berkasKunci.withInputStream { kunci.load(it) } }
+
+android {
+    compileSdk = 36
+
+    signingConfigs {
+        rilis {
+            if (kunci.getProperty("KEYSTORE")) {
+                storeFile = file(kunci.getProperty("KEYSTORE").replace("~", System.getProperty("user.home")))
+                storePassword = kunci.getProperty("SANDI")
+                keyAlias = kunci.getProperty("ALIAS")
+                keyPassword = kunci.getProperty("SANDI")
+            }
+        }
+    }
+
+    defaultConfig {
+        applicationId = "com.seaghostcreative.rona"
+        minSdk = 31
+        targetSdk = 36
+        versionCode = file("../../versi-kode.txt").text.trim().toInteger()
+        versionName = "1.0.3"
+    }
+
+    // Two builds of the same app, same applicationId, same key and one versionCode sequence, so
+    // each updates the other: `langsung` is the APK on aplikasi.seaghostcreative.com (update
+    // banner), `play` is the Google Play bundle (no banner; Play updates it). Only the asset
+    // src/play/assets/saluran.txt tells them apart.
+    flavorDimensions = ["saluran"]
+    productFlavors {
+        langsung { dimension = "saluran" }
+        play { dimension = "saluran" }
+    }
+
+    sourceSets {
+        main {
+            // The output directory of
+            // `cargo ndk -t arm64-v8a -o apps/lightcraft-android/jniLibs build --release -p lightcraft-android`
+            jniLibs.srcDirs = ['../../jniLibs']
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled = false
+            // Our own release key, so every later APK installs over this one.
+            signingConfig = signingConfigs.rilis
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            ndk {
+                abiFilters 'arm64-v8a'
+            }
+        }
+        debug {
+            minifyEnabled false
+        }
+    }
+    // Compress libmain.so inside the APK (100 MB of code → about a third): the download is what costs
+    // on a metered connection; the library is unpacked once at install.
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    namespace = 'ai.storyteller.lightcraft'
+}
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    // GameActivity (not NativeActivity): eframe's Android backend needs it for input and IME.
+    implementation "androidx.games:games-activity:4.4.0"
+}
