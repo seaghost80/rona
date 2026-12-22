@@ -33,7 +33,6 @@ the command table are unchanged.
 - The photo library is the app's private directory; there is no "use this folder as the library"
   tree picker (SAF trees are `content://`, the engine wants paths).
 - Native macOS menus are not installed; the in-window menu bar plus the palette replace them.
-- Launcher icons are the Android Studio template's placeholder art.
 
 ## Build
 
