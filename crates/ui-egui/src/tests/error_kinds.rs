@@ -43,8 +43,14 @@ fn run_typed_keeps_the_kind_and_run_the_message() {
     let dir = std::env::temp_dir().join(format!("lc-ui-error-kinds-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     h.app.session.face_models_dir = Some(dir.join("models"));
+    // a detector that is there but unusable: a typed error in every build (this crate's build carries
+    // YuNet, so a missing detector is no error here)
+    let home = dir.join("models").join(lightcraft_faces::known::YUNET_ID);
+    std::fs::create_dir_all(&home).unwrap();
+    std::fs::write(home.join("model.onnx"), b"not a model").unwrap();
+    std::fs::write(home.join("face-model.json"), b"{}").unwrap();
     let typed = h.app.run_typed("faces.detect", json!({})).unwrap_err();
-    assert_eq!(typed.kind, ErrorKind::ModelMissing(AiModel::FaceDetector), "{typed}");
+    assert_eq!(typed.kind, ErrorKind::BadParams, "{typed}");
     h.app.ui.dialog = None;
     let text = h.app.run("faces.detect", json!({})).unwrap_err();
     assert_eq!(text, typed.message);

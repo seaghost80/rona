@@ -210,7 +210,8 @@ mod tests {
         // a face box in the upper middle of a tall photo
         let shapes = face_shapes(&[(0.4, 0.2, 0.6, 0.35)], 600, 900);
         let MaskShape::Radial { center, rx, ry, .. } = &shapes[0] else { panic!("radial") };
-        assert!((center.x - 0.5).abs() < 1e-9 && (center.y - 0.275).abs() < 1e-9);
+        // centred on the box (given in f32, so as close as f32 gets)
+        assert!((center.x - 0.5).abs() < 1e-6 && (center.y - 0.275).abs() < 1e-6, "{center:?}");
         // half the box's width and height in long-edge fractions, the ellipse reaches past them
         assert!(*rx > 0.2 * 600.0 / 900.0 / 2.0);
         assert!(*ry > 0.15 / 2.0);

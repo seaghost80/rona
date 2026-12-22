@@ -33,11 +33,15 @@ const HEIF_PACKAGES: &[&str] = &["lightcraft-codecs"];
 /// a build script's `rerun-if-changed`): a change to one counts as a change to those packages.
 /// An entry ending in `/` covers the directory. `embedded_files_are_mapped` keeps this complete.
 const EMBEDDED: &[(&str, &[&str])] = &[
+    ("assets/ai-masks/", &["lightcraft-engine", "lightcraft-ui-egui"]),
     ("assets/app-icon/", &["lightcraft", "lightcraft-ui-egui"]),
     ("assets/camera-profiles/", &["lightcraft-engine"]),
     ("assets/camera-tone/", &["lightcraft-engine"]),
     ("assets/fonts/", &["lightcraft-engine", "lightcraft-ui-egui"]),
     ("contributors/", &["lightcraft-ui-egui"]),
+    ("NOTICE", &["lightcraft-ui-egui"]),
+    ("LICENSE-MIT", &["lightcraft-ui-egui"]),
+    ("LICENSE-APACHE", &["lightcraft-ui-egui"]),
     ("docs/whats-new.md", &["lightcraft-ui-egui"]),
     ("packaging/linux/flatpak/", &["lightcraft-ui-egui"]),
     ("docs/raw/coverage-sweep.tsv", &["lightcraft-raw"]),

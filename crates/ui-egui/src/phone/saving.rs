@@ -109,7 +109,7 @@ const FORMATS: [(Format, &str); 3] = [(Format::Jpeg, "JPG"), (Format::Png, "PNG"
 const METADATA: [(Metadata, &str); 3] = [(Metadata::All, "Semua"), (Metadata::Copyright, "Hak cipta saja"), (Metadata::None, "Tanpa metadata")];
 
 fn key() -> egui::Id {
-    egui::Id::new("lightcraft-phone-save-options")
+    egui::Id::unique("lightcraft-phone-save-options")
 }
 
 pub(super) fn prefs(ctx: &egui::Context) -> Prefs {

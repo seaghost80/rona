@@ -18,6 +18,7 @@
 //! LightCraft installs its own theme on the first frame (adding fonts any earlier drops the theme's
 //! `FontFamily::Name("semibold")` binding and egui panics).
 #![cfg(target_os = "android")]
+#![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::Sender;
@@ -565,19 +566,21 @@ fn android_main(app: AndroidApp) {
         let taken = data_dir.join("dibuka-manifest.txt.diambil");
         std::thread::Builder::new()
             .name("rona-dibuka".into())
-            .spawn(move || loop {
-                std::thread::sleep(std::time::Duration::from_millis(400));
-                // claimed by a rename first, so a list Java renames into place meanwhile is not lost
-                if std::fs::rename(&list, &taken).is_err() {
-                    continue;
-                }
-                let text = std::fs::read_to_string(&taken).unwrap_or_default();
-                let _ = std::fs::remove_file(&taken);
-                let paths: Vec<String> = text.lines().map(str::trim).filter(|l| !l.is_empty()).map(str::to_owned).collect();
-                if !paths.is_empty() {
-                    log::info!("lightcraft-android: opened from another app: {paths:?}");
-                    lightcraft_ui_egui::phone::open_files(paths);
-                    wake();
+            .spawn(move || {
+                loop {
+                    std::thread::sleep(std::time::Duration::from_millis(400));
+                    // claimed by a rename first, so a list Java renames into place meanwhile is not lost
+                    if std::fs::rename(&list, &taken).is_err() {
+                        continue;
+                    }
+                    let text = std::fs::read_to_string(&taken).unwrap_or_default();
+                    let _ = std::fs::remove_file(&taken);
+                    let paths: Vec<String> = text.lines().map(str::trim).filter(|l| !l.is_empty()).map(str::to_owned).collect();
+                    if !paths.is_empty() {
+                        log::info!("lightcraft-android: opened from another app: {paths:?}");
+                        lightcraft_ui_egui::phone::open_files(paths);
+                        wake();
+                    }
                 }
             })
             .ok();

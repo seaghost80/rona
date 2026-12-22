@@ -120,7 +120,10 @@ const EN: &[(&str, &str)] = &[
     ("Lukis", "Paint"),
     ("Hapus sapuan", "Erase"),
     ("Sapukan jari di foto untuk melukis masker.", "Brush over the photo to paint the mask."),
-    ("Tarik jari di foto: dari bagian yang paling kena efek ke bagian yang tidak.", "Drag on the photo from where the effect is strongest to where it fades out."),
+    (
+        "Tarik jari di foto: dari bagian yang paling kena efek ke bagian yang tidak.",
+        "Drag on the photo from where the effect is strongest to where it fades out.",
+    ),
     ("Tarik jari di foto dari tengah ke luar untuk membuat lingkaran.", "Drag on the photo from the centre outwards to draw the circle."),
     ("Ketuk warna di foto. Ketuk lagi untuk mengganti warnanya.", "Tap a colour in the photo. Tap again to pick another."),
     ("Bagian terang", "Bright areas"),
@@ -165,7 +168,10 @@ const EN: &[(&str, &str)] = &[
     ("Hak cipta saja", "Copyright only"),
     ("Tanpa metadata", "No metadata"),
     ("Hapus info lokasi", "Remove location"),
-    ("Tanda air diatur di alat Tanda air. sRGB paling aman untuk dibagikan; Display P3 untuk layar HP yang mendukung.", "The watermark is set up in the Watermark tool. sRGB is safest for sharing; Display P3 suits phone screens that support it."),
+    (
+        "Tanda air diatur di alat Tanda air. sRGB paling aman untuk dibagikan; Display P3 untuk layar HP yang mendukung.",
+        "The watermark is set up in the Watermark tool. sRGB is safest for sharing; Display P3 suits phone screens that support it.",
+    ),
     ("Hapus semua edit", "Remove all edits"),
     ("Urungkan", "Undo"),
     ("Tentang & lisensi", "About & licences"),
@@ -238,8 +244,10 @@ const EN: &[(&str, &str)] = &[
     ("Batal potong", "Cancel crop"),
     // history
     ("Belum ada riwayat edit", "No edits yet"),
-    ("Ketuk satu langkah untuk kembali ke keadaan itu. Langkah sesudahnya tetap ada sampai Anda mengedit lagi.",
-     "Tap a step to go back to it. Later steps stay listed until you edit again."),
+    (
+        "Ketuk satu langkah untuk kembali ke keadaan itu. Langkah sesudahnya tetap ada sampai Anda mengedit lagi.",
+        "Tap a step to go back to it. Later steps stay listed until you edit again.",
+    ),
     ("Sekarang", "Now"),
     ("Foto asli", "Original photo"),
     // watermark

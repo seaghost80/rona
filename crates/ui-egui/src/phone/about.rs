@@ -108,10 +108,9 @@ pub fn show(ctx: &egui::Context, t: &Tokens) {
     }
     let screen = ctx.content_rect();
     let top = screen.top() + super::TOP_BAR_H + super::TOP_INSET;
-    egui::Area::new(egui::Id::new("lightcraft-phone-about"))
-        .order(egui::Order::Foreground)
-        .fixed_pos(egui::pos2(screen.left(), top))
-        .show(ctx, |ui| {
+    egui::Area::new(egui::Id::unique("lightcraft-phone-about")).order(egui::Order::Foreground).fixed_pos(egui::pos2(screen.left(), top)).show(
+        ctx,
+        |ui| {
             egui::Frame::NONE.fill(t.chrome).inner_margin(egui::Margin::same(14)).show(ui, |ui| {
                 let w = screen.width() - 28.0;
                 ui.set_width(w);
@@ -129,11 +128,7 @@ pub fn show(ctx: &egui::Context, t: &Tokens) {
                 egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
                     ui.set_width(w - 8.0);
                     let version = VERSION.get().map(String::as_str).unwrap_or("");
-                    ui.label(
-                        egui::RichText::new(format!("Rona {version}").trim().to_owned())
-                            .font(t.semibold(16.0))
-                            .color(t.accent),
-                    );
+                    ui.label(egui::RichText::new(format!("Rona {version}").trim().to_owned()).font(t.semibold(16.0)).color(t.accent));
                     ui.add_space(4.0);
                     ui.label(egui::RichText::new(if super::lang::english() { INTRO_EN } else { INTRO }).font(t.font(13.0)).color(t.text));
                     let en = super::lang::english();
@@ -153,5 +148,6 @@ pub fn show(ctx: &egui::Context, t: &Tokens) {
                     ui.add_space(24.0);
                 });
             });
-        });
+        },
+    );
 }

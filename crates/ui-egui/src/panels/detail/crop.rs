@@ -1096,6 +1096,57 @@ fn straighten_angle(base: f64, deg: f64, flip_h: bool, flip_v: bool) -> f64 {
     -display_angle(photo_deg, flip_h, flip_v)
 }
 
+/// The phone layout's crop view: the photo drawn bigger so the crop box (as `d` and the remembered
+/// ratio leave it) fills `area`, where `fit` is the whole frame fitted into it. While a finger moves
+/// the box, the view keeps the scale it had, and settles on the new box when the finger lifts.
+pub(super) fn phone_crop_fit(app: &LightcraftApp, ctx: &egui::Context, d: &DevelopSettings, frame: &Frame, fit: Rect, area: Rect) -> Rect {
+    let key = egui::Id::unique("lightcraft-phone-crop-fit");
+    let held = matches!(
+        app.gesture,
+        Some(
+            Gesture::CropHandle { .. }
+                | Gesture::CropPan { .. }
+                | Gesture::CropRotate { .. }
+                | Gesture::CropNewBox { .. }
+                | Gesture::StraightenLine { .. }
+        )
+    );
+    // (scale, the point of `fit`, as a fraction of it, that goes to the area's centre)
+    let kept = ctx.data(|m| m.get_temp::<(f32, egui::Vec2)>(key));
+    let (scale, at) = match kept.filter(|_| held) {
+        Some(k) => k,
+        None => {
+            let preview;
+            let d = match app.crop_tool_preview() {
+                Some(geometry) => {
+                    preview = DevelopSettings { crop: lightcraft_develop::Crop { geometry, ..d.crop }, ..d.clone() };
+                    &preview
+                }
+                None => d,
+            };
+            let map = CanvasMap::new(frame, fit);
+            let pts: Vec<Pos2> = if app.ui.settings.crop_lightroom() {
+                d.crop.geometry.rect.corners().iter().map(|c| map.screen(*c)).collect()
+            } else {
+                frame_crop_quad(d, frame).iter().map(|q| map.screen(*q)).collect()
+            };
+            let bounds = Rect::from_points(&pts);
+            if bounds.width() < 1.0 || bounds.height() < 1.0 || fit.width() < 1.0 || fit.height() < 1.0 {
+                return fit;
+            }
+            let scale = (area.width() / bounds.width()).min(area.height() / bounds.height()).clamp(1.0, 12.0);
+            let at = (bounds.center() - fit.min) / fit.size();
+            ctx.data_mut(|m| m.insert_temp(key, (scale, at)));
+            (scale, at)
+        }
+    };
+    if scale <= 1.001 {
+        return fit;
+    }
+    let size = fit.size() * scale;
+    Rect::from_min_size(area.center() - at * size, size)
+}
+
 #[cfg(test)]
 mod tests {
     use super::{shortest_arc, straighten_angle};
@@ -1139,49 +1190,4 @@ mod tests {
         assert!(d < 0.0 && d > -0.2, "{d}");
         assert!(shortest_arc(0.1).abs() < 0.2);
     }
-}
-
-/// The phone layout's crop view: the photo drawn bigger so the crop box (as `d` and the remembered
-/// ratio leave it) fills `area`, where `fit` is the whole frame fitted into it. While a finger moves
-/// the box, the view keeps the scale it had, and settles on the new box when the finger lifts.
-pub(super) fn phone_crop_fit(app: &LightcraftApp, ctx: &egui::Context, d: &DevelopSettings, frame: &Frame, fit: Rect, area: Rect) -> Rect {
-    let key = egui::Id::new("lightcraft-phone-crop-fit");
-    let held = matches!(
-        app.gesture,
-        Some(Gesture::CropHandle { .. } | Gesture::CropPan { .. } | Gesture::CropRotate { .. } | Gesture::CropNewBox { .. } | Gesture::StraightenLine { .. })
-    );
-    // (scale, the point of `fit`, as a fraction of it, that goes to the area's centre)
-    let kept = ctx.data(|m| m.get_temp::<(f32, egui::Vec2)>(key));
-    let (scale, at) = match kept.filter(|_| held) {
-        Some(k) => k,
-        None => {
-            let preview;
-            let d = match app.crop_tool_preview() {
-                Some(geometry) => {
-                    preview = DevelopSettings { crop: lightcraft_develop::Crop { geometry, ..d.crop }, ..d.clone() };
-                    &preview
-                }
-                None => d,
-            };
-            let map = CanvasMap::new(frame, fit);
-            let pts: Vec<Pos2> = if app.ui.settings.crop_lightroom() {
-                d.crop.geometry.rect.corners().iter().map(|c| map.screen(*c)).collect()
-            } else {
-                frame_crop_quad(d, frame).iter().map(|q| map.screen(*q)).collect()
-            };
-            let bounds = Rect::from_points(&pts);
-            if bounds.width() < 1.0 || bounds.height() < 1.0 || fit.width() < 1.0 || fit.height() < 1.0 {
-                return fit;
-            }
-            let scale = (area.width() / bounds.width()).min(area.height() / bounds.height()).clamp(1.0, 12.0);
-            let at = (bounds.center() - fit.min) / fit.size();
-            ctx.data_mut(|m| m.insert_temp(key, (scale, at)));
-            (scale, at)
-        }
-    };
-    if scale <= 1.001 {
-        return fit;
-    }
-    let size = fit.size() * scale;
-    Rect::from_min_size(area.center() - at * size, size)
 }

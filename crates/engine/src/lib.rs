@@ -15,10 +15,10 @@
 #[cfg(not(feature = "denoise"))]
 extern crate lightcraft_denoise_core as lightcraft_denoise;
 
-pub mod ai_masks;
 pub mod activity;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod agent_settings;
+pub mod ai_masks;
 pub mod aidefringe;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod apple_photos;

@@ -57,25 +57,25 @@ fn brush_controls(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens) {
     let value = f64::from(app.ui.brush_size).clamp(lo, hi);
     let (pos, at, clamp) = (move |v: f64| (v - lo) / (hi - lo), move |p: f64| lo + p * (hi - lo), move |v: f64| v.clamp(lo, hi));
     let sc = Scale { value, default: 0.04, step: 0.001, centred: false, pos: &pos, at: &at, clamp: &clamp };
-    if let Some(v) = slide(ui, t, egui::Id::new("phone-mask-brush-size"), "Ukuran kuas", &format!("{:.0}", value * 1000.0), &sc).value {
+    if let Some(v) = slide(ui, t, egui::Id::unique("phone-mask-brush-size"), "Ukuran kuas", &format!("{:.0}", value * 1000.0), &sc).value {
         app.ui.brush_size = v as f32;
     }
     let value = f64::from(app.ui.brush_feather).clamp(0.0, 100.0);
     let (pos, at, clamp) = (|v: f64| v / 100.0, |p: f64| p * 100.0, |v: f64| v.clamp(0.0, 100.0));
     let sc = Scale { value, default: 50.0, step: 1.0, centred: false, pos: &pos, at: &at, clamp: &clamp };
-    if let Some(v) = slide(ui, t, egui::Id::new("phone-mask-brush-feather"), "Kehalusan", &format!("{value:.0}"), &sc).value {
+    if let Some(v) = slide(ui, t, egui::Id::unique("phone-mask-brush-feather"), "Kehalusan", &format!("{value:.0}"), &sc).value {
         app.ui.brush_feather = v as f32;
     }
 }
 
 /// The selection asked for and whether its "working" frame has been shown yet.
 fn pending_key() -> egui::Id {
-    egui::Id::new("lightcraft-phone-mask-pending")
+    egui::Id::unique("lightcraft-phone-mask-pending")
 }
 
 /// The last AI selection's error, shown under the buttons until the next try.
 fn error_key() -> egui::Id {
-    egui::Id::new("lightcraft-phone-mask-error")
+    egui::Id::unique("lightcraft-phone-mask-error")
 }
 
 fn label_of(kind: &str) -> &'static str {
@@ -226,7 +226,7 @@ pub(super) fn sheet(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens) {
         let (pos, at, clamp) = (move |v: f64| (v - lo) / (hi - lo), move |p: f64| lo + p * (hi - lo), move |v: f64| v.clamp(lo, hi));
         let sc = Scale { value, default: 0.0, step, centred: true, pos: &pos, at: &at, clamp: &clamp };
         let text = if step < 1.0 { format!("{value:+.2}") } else { format!("{value:+.0}") };
-        let s = slide(ui, t, egui::Id::new(("phone-mask-slider", mid, field)), label, &text, &sc);
+        let s = slide(ui, t, egui::Id::unique(("phone-mask-slider", mid, field)), label, &text, &sc);
         if s.started {
             let _ = app.run("develop.beginInteraction", json!({"label": "Mask Adjustment"}));
         }
@@ -252,7 +252,7 @@ fn light_range(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, mid: u32,
     for (field, label, value, default) in rows {
         let (pos, at, clamp) = (|v: f64| v / 100.0, |p: f64| p * 100.0, |v: f64| v.clamp(0.0, 100.0));
         let sc = Scale { value, default, step: 1.0, centred: false, pos: &pos, at: &at, clamp: &clamp };
-        let s = slide(ui, t, egui::Id::new(("phone-mask-light", mid, field)), label, &format!("{value:.0}"), &sc);
+        let s = slide(ui, t, egui::Id::unique(("phone-mask-light", mid, field)), label, &format!("{value:.0}"), &sc);
         if s.started {
             let _ = app.run("develop.beginInteraction", json!({"label": "Mask Range"}));
         }

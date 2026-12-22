@@ -181,6 +181,16 @@ pub enum Gesture {
 /// full-screen aware), crop overlays and the render requests for the current view, or, when no
 /// photo is active, the empty-library message if the library is empty and "No photo selected"
 /// otherwise.
+/// Whether the loupe shows the phone's crop view, which fills the screen with the crop box, not the whole photo.
+fn phone_crop_view(app: &LightcraftApp, crop_tool: bool, split: bool) -> bool {
+    crop_tool && crate::phone::enabled() && app.ui.zoom == Zoom::Fit && !split
+}
+
+/// Where the photo is drawn: `fit`, or in the phone's crop view (while not zoomed in) the crop box filling `area`.
+fn phone_crop_target(app: &LightcraftApp, ctx: &egui::Context, d: &DevelopSettings, frame: &Frame, fit: Rect, area: Rect, phone_crop: bool) -> Rect {
+    if phone_crop && app.ui.zoom == Zoom::Fit { crop::phone_crop_fit(app, ctx, d, frame, fit, area) } else { fit }
+}
+
 pub fn show(app: &mut LightcraftApp, ui: &mut egui::Ui) {
     let t = Tokens::get(ui.ctx());
     let full = ui.max_rect();
@@ -220,13 +230,10 @@ pub fn show(app: &mut LightcraftApp, ui: &mut egui::Ui) {
     let display_aspect = visible_texture_aspect.filter(|a| !crop_tool && (a / aspect - 1.0).abs() > 0.02).unwrap_or(aspect);
     let resp = ui.interact(canvas, egui::Id::unique("loupe"), Sense::click_and_drag());
     announce_photo(app, &resp, &photo);
-    let mut target_rect = fit_rect(main_area, display_aspect, app.ui.zoom, native, ppp, app.ui.pan);
-    // the phone's crop view fills the screen with the crop box, not the whole photo
-    let phone_crop = crop_tool && crate::phone::enabled() && app.ui.zoom == Zoom::Fit && !split;
-    if phone_crop {
-        target_rect = crop::phone_crop_fit(app, ui.ctx(), &d, &frame, target_rect, main_area);
-        app.ui.zoom_anim = true;
-    }
+    let phone_crop = phone_crop_view(app, crop_tool, split);
+    let fit = fit_rect(main_area, display_aspect, app.ui.zoom, native, ppp, app.ui.pan);
+    let mut target_rect = phone_crop_target(app, ui.ctx(), &d, &frame, fit, main_area, phone_crop);
+    app.ui.zoom_anim |= phone_crop;
     let mut img_rect = animated_rect(ui.ctx(), &mut app.ui.zoom_anim, target_rect);
     let in_pane = |pane: Rect, image: Rect| image.translate(pane.center() - main_area.center());
     brush_wheel(app, ui, &resp, right);
@@ -235,10 +242,8 @@ pub fn show(app: &mut LightcraftApp, ui: &mut egui::Ui) {
         navigate_gesture(app, ui, &resp, view_area, view_img, native) || middle_pan(app, ui, &resp, view_area, view_img)
     });
     if navigating {
-        target_rect = fit_rect(main_area, display_aspect, app.ui.zoom, native, ppp, app.ui.pan);
-        if phone_crop && app.ui.zoom == Zoom::Fit {
-            target_rect = crop::phone_crop_fit(app, ui.ctx(), &d, &frame, target_rect, main_area);
-        }
+        let fit = fit_rect(main_area, display_aspect, app.ui.zoom, native, ppp, app.ui.pan);
+        target_rect = phone_crop_target(app, ui.ctx(), &d, &frame, fit, main_area, phone_crop);
         img_rect = target_rect;
     }
     let before_img = in_pane(areas[0], img_rect);

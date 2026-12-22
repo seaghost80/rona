@@ -204,17 +204,26 @@ fn installing_the_detector_does_not_choose_it_as_the_recogniser_or_switch_recogn
 fn detect_without_the_model_says_where_to_get_it() {
     let d = temp("nodetector");
     let mut s = Session::with_demo();
-    // no folder for models at all, then a folder that has none yet
-    let e = s.execute("faces.detect", &json!({})).unwrap_err();
-    assert_ne!(e.kind(), crate::ErrorKind::ModelMissing(crate::AiModel::FaceDetector), "nothing to download into: {e}");
-    s.face_models_dir = Some(d.join("models"));
-    let e = s.execute("faces.detect", &json!({})).unwrap_err();
-    // the app offers the download on the kind (#1046), the person reads the message
-    assert_eq!(e.kind(), crate::ErrorKind::ModelMissing(crate::AiModel::FaceDetector), "{e}");
-    assert!(
-        e.to_string().starts_with("invalid parameters for `faces.detect`: ") && e.to_string().contains("Settings > Faces"),
-        "the `error` text clients see is unchanged: {e}"
-    );
+    if crate::ai_masks::built_in_face_detector().is_some() {
+        // a build that carries YuNet (`ai-masks`) uses it, with or without a folder, and offers no download
+        let r = s.execute("faces.detect", &json!({})).unwrap();
+        assert!(r["detector"].as_str().is_some_and(|n| n.contains("YuNet")), "{r}");
+        s.face_models_dir = Some(d.join("models"));
+        let r = s.execute("faces.detect", &json!({})).unwrap();
+        assert!(r["detector"].as_str().is_some_and(|n| n.contains("YuNet")), "{r}");
+    } else {
+        // no folder for models at all, then a folder that has none yet
+        let e = s.execute("faces.detect", &json!({})).unwrap_err();
+        assert_ne!(e.kind(), crate::ErrorKind::ModelMissing(crate::AiModel::FaceDetector), "nothing to download into: {e}");
+        s.face_models_dir = Some(d.join("models"));
+        let e = s.execute("faces.detect", &json!({})).unwrap_err();
+        // the app offers the download on the kind (#1046), the person reads the message
+        assert_eq!(e.kind(), crate::ErrorKind::ModelMissing(crate::AiModel::FaceDetector), "{e}");
+        assert!(
+            e.to_string().starts_with("invalid parameters for `faces.detect`: ") && e.to_string().contains("Settings > Faces"),
+            "the `error` text clients see is unchanged: {e}"
+        );
+    }
     // a detector that is there but unusable also points to Settings > Faces, and is not a missing one
     let home = d.join("models").join(lightcraft_faces::known::YUNET_ID);
     std::fs::create_dir_all(&home).unwrap();

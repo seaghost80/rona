@@ -995,7 +995,7 @@ mod imp {
         #[test]
         fn only_the_background_scan_looks_for_faces_and_only_in_photos_without_any() {
             let (mut s, d) = loaded("search");
-            // finding faces needs the detector, which is not bundled; without it the scan only embeds
+            // finding faces needs the detector, downloaded or built in (`ai-masks`); without it the scan only embeds
             let detector = install_yunet(&mut s);
             let (a, b) = two_photos(&s);
             set_regions(&mut s, b, vec![region(0.1, Some("Ann")), region(0.5, None)]);

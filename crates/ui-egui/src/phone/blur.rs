@@ -15,11 +15,11 @@ const FOCUS_MASK_NAME: &str = "Fokus blur";
 
 /// Whether the AI focus was asked for, and whether its "working" frame has been shown yet.
 fn pending_key() -> egui::Id {
-    egui::Id::new("lightcraft-phone-blur-pending")
+    egui::Id::unique("lightcraft-phone-blur-pending")
 }
 
 fn error_key() -> egui::Id {
-    egui::Id::new("lightcraft-phone-blur-error")
+    egui::Id::unique("lightcraft-phone-blur-error")
 }
 
 fn merge(app: &mut LightcraftApp, patch: Value, label: &str) {
@@ -84,9 +84,12 @@ pub(super) fn sheet(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, d: &
             });
             ctx.request_repaint();
         }
-        for (text, shape, value) in
-            [("Otomatis", FocusShape::Auto, "auto"), ("Bulat", FocusShape::Round, "round"), ("Lebar", FocusShape::Wide, "wide"), ("Tinggi", FocusShape::Tall, "tall")]
-        {
+        for (text, shape, value) in [
+            ("Otomatis", FocusShape::Auto, "auto"),
+            ("Bulat", FocusShape::Round, "round"),
+            ("Lebar", FocusShape::Wide, "wide"),
+            ("Tinggi", FocusShape::Tall, "tall"),
+        ] {
             let on = focus_mask.is_none() && b.shape == shape;
             if chip(ui, t, text, on) && !on {
                 let mut patch = json!({"focus_mask": null, "shape": value, "area": null});

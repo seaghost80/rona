@@ -6,8 +6,8 @@
 //! it drives the engine with the same commands those panels send (`develop.set`, `preset.apply`,
 //! `crop.set`, `app.export`, …).
 
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::OnceLock;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use egui::{Align2, Color32, Rect, Sense, Vec2, pos2, vec2};
 use serde_json::{Value, json};
@@ -148,13 +148,13 @@ fn take_replies() -> Vec<Reply> {
     std::mem::take(&mut *REPLIES.lock().unwrap_or_else(|e| e.into_inner()))
 }
 
+pub mod about;
 mod blur;
+mod lang;
+mod masks;
 mod retouch;
 mod saving;
-mod masks;
 mod watermark;
-pub mod about;
-mod lang;
 pub use lang::l;
 
 /// ✓ on the watermark sheet (tests).
@@ -220,15 +220,15 @@ const TOOLS: [(Tool, Icon, &str); 17] = [
 ];
 
 fn tool_key() -> egui::Id {
-    egui::Id::new("lightcraft-phone-tool")
+    egui::Id::unique("lightcraft-phone-tool")
 }
 
 fn menu_key() -> egui::Id {
-    egui::Id::new("lightcraft-phone-menu")
+    egui::Id::unique("lightcraft-phone-menu")
 }
 
 fn menu_opened_key() -> egui::Id {
-    egui::Id::new("lightcraft-phone-menu-opened")
+    egui::Id::unique("lightcraft-phone-menu-opened")
 }
 
 /// Open or close the ⋮ menu, noting the frame: the tap that opened it must not close it again.
@@ -343,7 +343,7 @@ const HOLD_STILL: f32 = 16.0;
 fn hold_for_original(app: &mut LightcraftApp, ui: &egui::Ui) -> (bool, Option<(crate::state::Zoom, (f32, f32))>) {
     let ctx = ui.ctx();
     let area = ui.max_rect();
-    let key = egui::Id::new("lightcraft-phone-original");
+    let key = egui::Id::unique("lightcraft-phone-original");
     let free = current_tool(ctx).is_none_or(|t| tool_panel(t).is_none() && t != Tool::Watermark);
     let held = free
         && ctx.input(|i| {
@@ -438,7 +438,12 @@ fn photo_grid(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens) {
                         painter.rect_stroke(rect.shrink(1.5), 0.0, egui::Stroke::new(3.0, t.accent), egui::StrokeKind::Inside);
                     }
                     if app.session.catalog.photo(id).is_some_and(|p| p.is_edited()) {
-                        paint(&painter, Rect::from_center_size(rect.right_bottom() - vec2(14.0, 14.0), Vec2::splat(16.0)), Icon::Sliders, Color32::WHITE);
+                        paint(
+                            &painter,
+                            Rect::from_center_size(rect.right_bottom() - vec2(14.0, 14.0), Vec2::splat(16.0)),
+                            Icon::Sliders,
+                            Color32::WHITE,
+                        );
                     }
                     if resp.clicked() {
                         open = Some(id);
@@ -586,7 +591,7 @@ const EXIT_WINDOW: f64 = 2.0;
 
 /// When Back was last pressed in the gallery (the first of the two that close the app).
 fn exit_key() -> egui::Id {
-    egui::Id::new("lightcraft-phone-exit")
+    egui::Id::unique("lightcraft-phone-exit")
 }
 
 fn top_bar(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, editing: bool) {
@@ -655,17 +660,20 @@ fn tool_row(app: &mut LightcraftApp, ui: &mut egui::Ui) {
     let has_photo = app.session.active().is_some();
     let ctx = ui.ctx().clone();
     let current = current_tool(&ctx);
-    let out = egui::ScrollArea::horizontal().id_salt("phone-tools").scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).show(ui, |ui| {
-        ui.horizontal(|ui| {
-            ui.spacing_mut().item_spacing.x = 0.0;
-            for (tool, icon, label) in TOOLS {
-                let on = current == Some(tool) || (tool == Tool::Auto && auto_state(app, &ctx).is_some());
-                if button(ui, icon, label, true, vec2(TOOL_W, TOOL_H), on, has_photo) {
-                    choose(app, &ctx, tool, on);
+    let out = egui::ScrollArea::horizontal().id_salt("phone-tools").scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).show(
+        ui,
+        |ui| {
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 0.0;
+                for (tool, icon, label) in TOOLS {
+                    let on = current == Some(tool) || (tool == Tool::Auto && auto_state(app, &ctx).is_some());
+                    if button(ui, icon, label, true, vec2(TOOL_W, TOOL_H), on, has_photo) {
+                        choose(app, &ctx, tool, on);
+                    }
                 }
-            }
-        });
-    });
+            });
+        },
+    );
     // more tools past an edge: that edge fades out under an arrow, so the row reads as one to swipe
     let t = Tokens::get(&ctx);
     let view = out.inner_rect;
@@ -772,7 +780,7 @@ struct AutoUndo {
 }
 
 fn auto_key() -> egui::Id {
-    egui::Id::new("lightcraft-phone-auto")
+    egui::Id::unique("lightcraft-phone-auto")
 }
 
 /// The Otomatis that can still be taken back on the open photo.
@@ -865,7 +873,7 @@ fn auto_toggle(app: &mut LightcraftApp, ctx: &egui::Context) {
 
 /// How far the sheet is pulled down by its handle.
 fn pull_key() -> egui::Id {
-    egui::Id::new("lightcraft-phone-sheet-pulled")
+    egui::Id::unique("lightcraft-phone-sheet-pulled")
 }
 
 /// A pull longer than this closes the sheet when the finger lifts.
@@ -881,7 +889,7 @@ struct CropEntry {
 }
 
 fn crop_entry_key() -> egui::Id {
-    egui::Id::new("lightcraft-phone-crop-entry")
+    egui::Id::unique("lightcraft-phone-crop-entry")
 }
 
 /// ✕ in Potong: the photo goes back to how it was when Potong opened (one step, if anything changed).
@@ -922,7 +930,7 @@ fn sheet(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, tool: Tool) {
     // a finger pulling the handle or the title row down lowers the sheet; far enough, it closes.
     // Registered before the title row's buttons so they stay on top and keep their taps.
     let grip = Rect::from_min_size(top, vec2(ui.available_width(), 14.0 + 44.0));
-    let pull = ui.interact(grip, egui::Id::new("lightcraft-phone-sheet-pull"), Sense::drag());
+    let pull = ui.interact(grip, egui::Id::unique("lightcraft-phone-sheet-pull"), Sense::drag());
     // the handle: a short bar to pull the sheet down by
     let (handle, _) = ui.allocate_exact_size(vec2(ui.available_width(), 14.0), Sense::hover());
     ui.painter().rect_filled(Rect::from_center_size(handle.center(), vec2(40.0, 5.0)), 2.5, t.divider);
@@ -998,8 +1006,8 @@ fn sheet(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, tool: Tool) {
             Tool::History => history(app, ui, t),
             _ => {
                 for (cid, label) in sheet_controls(tool).unwrap_or(&[]) {
-                    if label.starts_with('#') {
-                        heading(ui, t, &label[1..]);
+                    if let Some(text) = label.strip_prefix('#') {
+                        heading(ui, t, text);
                     } else {
                         slider(app, ui, t, cid, label, &develop);
                     }
@@ -1021,12 +1029,7 @@ fn sheet_controls(tool: Tool) -> Option<&'static [(&'static str, &'static str)]>
             ("light.whites", "Putih"),
             ("light.blacks", "Hitam"),
         ],
-        Tool::Color => &[
-            ("wb.temp", "Suhu"),
-            ("wb.tint", "Rona"),
-            ("color.vibrance", "Vibrance"),
-            ("color.saturation", "Saturasi"),
-        ],
+        Tool::Color => &[("wb.temp", "Suhu"), ("wb.tint", "Rona"), ("color.vibrance", "Vibrance"), ("color.saturation", "Saturasi")],
         Tool::Effects => &[
             ("effects.texture", "Tekstur"),
             ("effects.clarity", "Kejernihan"),
@@ -1088,7 +1091,17 @@ fn sheet_controls(tool: Tool) -> Option<&'static [(&'static str, &'static str)]>
             ("geometry.rotate", "Putar"),
             ("geometry.scale", "Skala"),
         ],
-        Tool::Presets | Tool::Auto | Tool::Hsl | Tool::Crop | Tool::Watermark | Tool::History | Tool::Masks | Tool::Blur | Tool::Retouch | Tool::RedEye | Tool::SaveOptions => return None,
+        Tool::Presets
+        | Tool::Auto
+        | Tool::Hsl
+        | Tool::Crop
+        | Tool::Watermark
+        | Tool::History
+        | Tool::Masks
+        | Tool::Blur
+        | Tool::Retouch
+        | Tool::RedEye
+        | Tool::SaveOptions => return None,
     })
 }
 
@@ -1099,7 +1112,7 @@ fn heading(ui: &mut egui::Ui, t: &Tokens, text: &str) {
 
 /// Which slider a finger is dragging (its key, start value and x), so a drag ends what it began.
 fn drag_key() -> egui::Id {
-    egui::Id::new("lightcraft-phone-drag")
+    egui::Id::unique("lightcraft-phone-drag")
 }
 
 /// What a finger did to a slider this frame.
@@ -1134,7 +1147,7 @@ const DOUBLE_TAP: f64 = 0.45;
 
 /// The last single tap on a slider's thumb (its key and time), waiting for a second one.
 fn knob_tap_key() -> egui::Id {
-    egui::Id::new("lightcraft-phone-knob-tap")
+    egui::Id::unique("lightcraft-phone-knob-tap")
 }
 
 /// A phone slider: a drag moves the thumb as far as the finger moves (it does not jump to the
@@ -1218,7 +1231,7 @@ fn slider(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, cid: &'static 
     let value = controls::get(d, cid).unwrap_or(spec.default);
     let (pos, at, clamp) = (|v: f64| spec.position(v), |p: f64| spec.value_at(p), |v: f64| spec.clamp(v));
     let sc = Scale { value, default: spec.default, step: spec.step, centred: spec.min < 0.0 && spec.max > 0.0, pos: &pos, at: &at, clamp: &clamp };
-    let s = slide(ui, t, egui::Id::new(("phone-slider", cid)), label, &spec.format(value), &sc);
+    let s = slide(ui, t, egui::Id::unique(("phone-slider", cid)), label, &spec.format(value), &sc);
     if s.started {
         let _ = app.run("develop.beginInteraction", json!({"label": spec.label}));
     }
@@ -1252,7 +1265,7 @@ fn chip(ui: &mut egui::Ui, t: &Tokens, text: &str, on: bool) -> bool {
 }
 
 fn presets_key() -> egui::Id {
-    egui::Id::new("lightcraft-phone-presets")
+    egui::Id::unique("lightcraft-phone-presets")
 }
 
 /// Every preset, by group, as buttons: a tap applies it.
@@ -1319,7 +1332,7 @@ const BANDS: [(&str, &str, Color32); 8] = [
 
 /// The colour mixer: pick a colour, then its hue, saturation and luminance.
 fn hsl(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, d: &lightcraft_develop::DevelopSettings) {
-    let key = egui::Id::new("lightcraft-phone-band");
+    let key = egui::Id::unique("lightcraft-phone-band");
     let band = ui.ctx().data(|m| m.get_temp::<usize>(key)).unwrap_or(0).min(BANDS.len() - 1);
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing = vec2(8.0, 8.0);
@@ -1458,7 +1471,13 @@ fn history(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens) {
         } else if resp.is_pointer_button_down_on() {
             p.rect_filled(rect, 8.0, t.divider);
         }
-        let color = if here { t.accent } else if later { t.text_dim } else { t.text };
+        let color = if here {
+            t.accent
+        } else if later {
+            t.text_dim
+        } else {
+            t.text
+        };
         p.text(pos2(rect.left() + 12.0, rect.center().y), Align2::LEFT_CENTER, &name, t.font(15.0), color);
         if here {
             p.text(pos2(rect.right() - 12.0, rect.center().y), Align2::RIGHT_CENTER, l("Sekarang"), t.semibold(12.0), t.accent);
@@ -1494,7 +1513,7 @@ fn menu(app: &mut LightcraftApp, ctx: &egui::Context, t: &Tokens) {
         ("Keluar", QUIT_COMMAND),
     ];
     let mut close = false;
-    let shown = egui::Area::new(egui::Id::new("lightcraft-phone-menu-area"))
+    let shown = egui::Area::new(egui::Id::unique("lightcraft-phone-menu-area"))
         .order(egui::Order::Foreground)
         .anchor(Align2::RIGHT_TOP, vec2(-8.0, TOP_BAR_H + TOP_INSET))
         .show(ctx, |ui| {
@@ -1572,7 +1591,13 @@ fn button(ui: &mut egui::Ui, icon: Icon, name: &str, labelled: bool, size: Vec2,
     let icon_center = if label.is_some() { pos2(rect.center().x, rect.top() + 22.0) } else { rect.center() };
     paint(p, Rect::from_center_size(icon_center, Vec2::splat(icon_size)), icon, color);
     if let Some(label) = label {
-        let text_color = if on { t.accent } else if enabled { t.text } else { t.text_dim.gamma_multiply(0.5) };
+        let text_color = if on {
+            t.accent
+        } else if enabled {
+            t.text
+        } else {
+            t.text_dim.gamma_multiply(0.5)
+        };
         p.text(pos2(rect.center().x, rect.bottom() - 14.0), Align2::CENTER_CENTER, crate::i18n::tr(l(label)), t.font(12.0), text_color);
     }
     enabled && resp.clicked()
@@ -1712,15 +1737,16 @@ pub mod diag {
                 egui::Frame::popup(ui.style()).fill(egui::Color32::from_black_alpha(225)).show(ui, |ui| {
                     ui.set_width(screen.width() - 24.0);
                     let small = t.font(11.0);
-                    let (egui_taps, max_passes, lines) =
-                        LOG.lock().map(|l| (l.egui_taps, l.max_passes, l.lines.clone())).unwrap_or_default();
-                    ui.label(egui::RichText::new(format!(
-                        "Diagnosa sentuh  ppp={:.2} zoom={:.2} pass/frame maks={max_passes}",
-                        ctx.pixels_per_point(),
-                        ctx.zoom_factor()
-                    ))
-                    .font(t.semibold(12.0))
-                    .color(egui::Color32::WHITE));
+                    let (egui_taps, max_passes, lines) = LOG.lock().map(|l| (l.egui_taps, l.max_passes, l.lines.clone())).unwrap_or_default();
+                    ui.label(
+                        egui::RichText::new(format!(
+                            "Diagnosa sentuh  ppp={:.2} zoom={:.2} pass/frame maks={max_passes}",
+                            ctx.pixels_per_point(),
+                            ctx.zoom_factor()
+                        ))
+                        .font(t.semibold(12.0))
+                        .color(egui::Color32::WHITE),
+                    );
                     ui.horizontal(|ui| {
                         if ui.add_sized([150.0, 44.0], egui::Button::new(format!("Tes egui: {egui_taps}"))).clicked()
                             && let Ok(mut log) = LOG.lock()
