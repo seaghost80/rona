@@ -793,8 +793,8 @@ fn adding_a_face_model_shows_its_terms_and_installs_only_once_accepted() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// Photo > Metadata > Detect Faces without the detector offers the download: the terms first, nothing fetched before they are
-/// accepted, and the model's row in Settings has its Download button.
+/// Photo > Metadata > Detect Faces without the detector offers the download (a build that carries YuNet uses it instead):
+/// the terms first, nothing fetched before they are accepted, and the model's row in Settings has its Download button.
 #[test]
 fn detect_faces_without_the_detector_offers_the_download_and_fetches_nothing_before_acceptance() {
     use crate::state::Dialog;
@@ -805,14 +805,21 @@ fn detect_faces_without_the_detector_offers_the_download_and_fetches_nothing_bef
     h.app.session.face_models_dir = Some(dir.join("models"));
 
     let r = h.app.run("faces.detect", json!({}));
-    assert!(r.is_err(), "no detector yet");
-    let Some(dlg) = h.app.ui.dialog.clone() else { panic!("the download was not offered") };
-    let Dialog::FaceModel { info, accepted, .. } = &dlg else { panic!("{dlg:?}") };
-    assert!(!accepted);
-    assert_eq!((info["download"].as_str(), info["host"].as_str()), (Some("yunet-2023mar"), Some("github.com")));
-    assert_eq!(info["model"]["licence"]["name"], "MIT");
-    // OK without accepting the terms starts nothing
-    assert!(crate::panels::dialogs::confirm_dialog(&mut h.app, &dlg).is_err());
+    if lightcraft_engine::ai_masks::available() {
+        // a build that carries YuNet (`ai-masks`, which this crate switches on) detects with it and offers no download
+        assert!(r.is_ok(), "the built-in detector runs: {r:?}");
+        assert!(!matches!(h.app.ui.dialog, Some(Dialog::FaceModel { .. })), "no download offered: {:?}", h.app.ui.dialog);
+    } else {
+        assert!(r.is_err(), "no detector yet");
+        let Some(dlg) = h.app.ui.dialog.clone() else { panic!("the download was not offered") };
+        let Dialog::FaceModel { info, accepted, .. } = &dlg else { panic!("{dlg:?}") };
+        assert!(!accepted);
+        assert_eq!((info["download"].as_str(), info["host"].as_str()), (Some("yunet-2023mar"), Some("github.com")));
+        assert_eq!(info["model"]["licence"]["name"], "MIT");
+        // OK without accepting the terms starts nothing
+        assert!(crate::panels::dialogs::confirm_dialog(&mut h.app, &dlg).is_err());
+    }
+    // either way, nothing is fetched
     assert!(h.app.session.face_downloads.snapshot().is_empty());
     assert!(!dir.join("models").join(".downloads").exists());
     assert!(h.app.caches.faces_dl_watch.is_empty());

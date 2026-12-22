@@ -54,13 +54,13 @@ impl Prefs {
 const FILE: &str = "phone-watermark.json";
 
 fn key() -> egui::Id {
-    egui::Id::new("lightcraft-phone-watermark")
+    egui::Id::unique("lightcraft-phone-watermark")
 }
 
 /// Set while the person has turned the watermark off with the chip (this run of the app), so ✓ and
 /// later edits leave it off; turning it on again clears it.
 fn off_key() -> egui::Id {
-    egui::Id::new("lightcraft-phone-watermark-off")
+    egui::Id::unique("lightcraft-phone-watermark-off")
 }
 
 fn turned_off(ctx: &egui::Context) -> bool {
@@ -184,7 +184,8 @@ pub(super) fn overlay(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, se
     }
     let ctx = ui.ctx().clone();
     let mut p = prefs(&ctx);
-    if (p.enabled || setting_up) && p.has_content()
+    if (p.enabled || setting_up)
+        && p.has_content()
         && let Some(tex) = layer(&ctx, &p, img)
     {
         ui.painter().image(tex.id(), img, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
@@ -197,7 +198,7 @@ pub(super) fn overlay(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, se
         let x = [img.left() + margin, img.center().x, img.right() - margin][col];
         let y = [img.top() + margin, img.center().y, img.bottom() - margin][row];
         let c = pos2(x, y);
-        let resp = ui.interact(Rect::from_center_size(c, vec2(44.0, 44.0)), egui::Id::new(("phone-wm-point", col, row)), Sense::click());
+        let resp = ui.interact(Rect::from_center_size(c, vec2(44.0, 44.0)), egui::Id::unique(("phone-wm-point", col, row)), Sense::click());
         let on = p.wm.anchor == anchor;
         // the chosen point is a ring, so the watermark under it stays visible
         if on {
@@ -229,7 +230,7 @@ fn layer(ctx: &egui::Context, p: &Prefs, img: Rect) -> Option<egui::TextureHandl
     let (w, h) = (w.round().max(1.0) as usize, h.round().max(1.0) as usize);
     let wm = p.effective();
     let sig = format!("{}|{w}x{h}", serde_json::to_string(&wm).ok()?);
-    let id = egui::Id::new("lightcraft-phone-watermark-layer");
+    let id = egui::Id::unique("lightcraft-phone-watermark-layer");
     if let Some((s, tex)) = ctx.data(|d| d.get_temp::<(String, egui::TextureHandle)>(id))
         && s == sig
     {
@@ -248,7 +249,7 @@ fn number(ui: &mut egui::Ui, t: &Tokens, name: &str, label: &str, value: f64, (m
     let span = (max - min).max(1.0);
     let (pos, at, clamp) = (move |v: f64| (v - min) / span, move |q: f64| min + q * span, move |v: f64| v.clamp(min, max));
     let sc = Scale { value, default, step: 1.0, centred: false, pos: &pos, at: &at, clamp: &clamp };
-    slide(ui, t, egui::Id::new(("phone-wm", name)), label, &format!("{}{unit}", value.round()), &sc).value
+    slide(ui, t, egui::Id::unique(("phone-wm", name)), label, &format!("{}{unit}", value.round()), &sc).value
 }
 
 const COLOURS: [(&str, [u8; 3]); 4] = [("Putih", [255, 255, 255]), ("Hitam", [0, 0, 0]), ("Abu", [150, 150, 150]), ("Emas", [212, 175, 55])];
@@ -369,7 +370,7 @@ fn points(ui: &mut egui::Ui, t: &Tokens, p: &mut Prefs) {
     ui.painter().rect_filled(rect, 8.0, t.canvas);
     for (anchor, col, row) in POINTS {
         let r = Rect::from_min_size(pos2(rect.left() + 4.0 + cell.x * col as f32, rect.top() + 4.0 + cell.y * row as f32), cell);
-        let resp = ui.interact(r, egui::Id::new(("phone-wm-pad", col, row)), Sense::click());
+        let resp = ui.interact(r, egui::Id::unique(("phone-wm-pad", col, row)), Sense::click());
         let on = p.wm.anchor == anchor;
         let dot = pos2(r.left() + r.width() * [0.25, 0.5, 0.75][col], r.top() + r.height() * [0.3, 0.5, 0.7][row]);
         ui.painter().circle_filled(dot, if on { 7.0 } else { 4.0 }, if on { t.accent } else { t.text_dim });

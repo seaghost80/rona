@@ -46,13 +46,47 @@ struct Map {
 
 /// One step of the program, with its inputs and output as slots.
 enum Step {
-    Conv { x: usize, y: usize, w: usize, b: Option<usize>, co: usize, ci: usize, k: (usize, usize), s: (usize, usize), d: (usize, usize), p: [usize; 4] },
-    Relu { x: usize, y: usize },
-    Sigmoid { x: usize, y: usize },
-    MaxPool { x: usize, y: usize, k: (usize, usize), s: (usize, usize) },
-    Resize { x: usize, y: usize, h: usize, w: usize },
-    Concat { xs: Vec<usize>, y: usize },
-    Add { a: usize, b: usize, y: usize },
+    Conv {
+        x: usize,
+        y: usize,
+        w: usize,
+        b: Option<usize>,
+        co: usize,
+        ci: usize,
+        k: (usize, usize),
+        s: (usize, usize),
+        d: (usize, usize),
+        p: [usize; 4],
+    },
+    Relu {
+        x: usize,
+        y: usize,
+    },
+    Sigmoid {
+        x: usize,
+        y: usize,
+    },
+    MaxPool {
+        x: usize,
+        y: usize,
+        k: (usize, usize),
+        s: (usize, usize),
+    },
+    Resize {
+        x: usize,
+        y: usize,
+        h: usize,
+        w: usize,
+    },
+    Concat {
+        xs: Vec<usize>,
+        y: usize,
+    },
+    Add {
+        a: usize,
+        b: usize,
+        y: usize,
+    },
 }
 
 /// A loaded network: weights by slot, and the steps in order.
@@ -157,14 +191,19 @@ impl SegNet {
                     let d = pair(n, "dilations", 1)?;
                     let p = match n.ints("pads") {
                         None => [0; 4],
-                        Some([a, b, c, e]) if [a, b, c, e].iter().all(|v| (0..=4096).contains(*v)) => [*a as usize, *b as usize, *c as usize, *e as usize],
+                        Some([a, b, c, e]) if [a, b, c, e].iter().all(|v| (0..=4096).contains(*v)) => {
+                            [*a as usize, *b as usize, *c as usize, *e as usize]
+                        }
                         Some(_) => return model("Conv pads"),
                     };
                     if s.0 == 0 || s.1 == 0 || d.0 == 0 || d.1 == 0 {
                         return model("Conv stride or dilation of zero");
                     }
                     let span = |size: usize, lo: usize, hi: usize, k: usize, d: usize, s: usize| {
-                        (size + lo + hi).checked_sub(d * (k - 1) + 1).map(|v| v / s + 1).ok_or_else(|| SegError::Model("Conv kernel exceeds its input".into()))
+                        (size + lo + hi)
+                            .checked_sub(d * (k - 1) + 1)
+                            .map(|v| v / s + 1)
+                            .ok_or_else(|| SegError::Model("Conv kernel exceeds its input".into()))
                     };
                     let shape = (*co, span(h, p[0], p[2], *kh, d.0, s.0)?, span(w, p[1], p[3], *kw, d.1, s.1)?);
                     let wi = weight(&n.inputs[1], &mut weights)?;
@@ -372,10 +411,10 @@ fn input(rgb: &[u8], w: usize, h: usize, side: usize) -> Map {
             let mut sum = [0.0f64; 3];
             for yy in y0..y1 {
                 let row = &rgb[(yy * w + x0) * 3..(yy * w + x1) * 3];
-                for px in row.chunks_exact(3) {
-                    sum[0] += f64::from(px[0]);
-                    sum[1] += f64::from(px[1]);
-                    sum[2] += f64::from(px[2]);
+                for &[r, g, b] in row.as_chunks::<3>().0 {
+                    sum[0] += f64::from(r);
+                    sum[1] += f64::from(g);
+                    sum[2] += f64::from(b);
                 }
             }
             let n = ((y1 - y0) * (x1 - x0)) as f64 * 255.0;

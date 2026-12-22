@@ -295,7 +295,8 @@ pub fn specs() -> Vec<CommandSpec> {
             |s, p| {
                 let c = "mask.ai";
                 let kind_name = str_param(p, "kind").ok_or_else(|| bad(c, "missing kind"))?;
-                let kind = crate::ai_masks::Kind::parse(kind_name).ok_or_else(|| bad(c, format!("unknown kind `{kind_name}` (sky|subject|background|faces)")))?;
+                let kind = crate::ai_masks::Kind::parse(kind_name)
+                    .ok_or_else(|| bad(c, format!("unknown kind `{kind_name}` (sky|subject|background|faces)")))?;
                 let id = s.active().ok_or_else(|| bad(c, "no active photo"))?;
                 let shapes = s.ai_mask_shapes(id, kind).map_err(ai_err)?;
                 let name = str_param(p, "name").map_or_else(|| kind.name().to_string(), str::to_string);

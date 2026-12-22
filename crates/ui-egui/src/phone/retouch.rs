@@ -49,7 +49,7 @@ pub(super) fn spots(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, d: &
     let value = f64::from(app.ui.remove_size).clamp(lo, hi);
     let (pos, at, clamp) = (move |v: f64| (v - lo) / (hi - lo), move |p: f64| lo + p * (hi - lo), move |v: f64| v.clamp(lo, hi));
     let sc = Scale { value, default: 0.02, step: 0.001, centred: false, pos: &pos, at: &at, clamp: &clamp };
-    let s = slide(ui, t, egui::Id::new("phone-spot-size"), "Ukuran kuas", &format!("{:.0}", value * 1000.0), &sc);
+    let s = slide(ui, t, egui::Id::unique("phone-spot-size"), "Ukuran kuas", &format!("{:.0}", value * 1000.0), &sc);
     if let Some(v) = s.value {
         app.ui.remove_size = v as f32;
     }

@@ -86,9 +86,14 @@ fn import_three_photos(s: &mut Session, d: &std::path::Path) -> (PhotoId, PhotoI
 }
 
 /// Installs the real YuNet from `LC_YUNET_MODEL=<the .onnx file>` (what Settings > Faces downloads; nothing is
-/// committed) and says whether it did: the parts of a test that need to find faces run only then.
+/// committed) and says whether a detector is there: the parts of a test that need to find faces run only then.
+/// Builds with the `ai-masks` feature (the Android app; also switched on in a workspace build) carry YuNet and
+/// find faces without it.
 pub(crate) fn install_yunet(s: &mut Session) -> bool {
     let Some(file) = std::env::var_os("LC_YUNET_MODEL") else {
+        if crate::ai_masks::built_in_face_detector().is_some() {
+            return true;
+        }
         lightcraft_testkit::skip!(Model, "LC_YUNET_MODEL is not set, so the face-finding part is not checked");
         return false;
     };
@@ -373,7 +378,7 @@ fn the_background_pump_saves_what_it_embeds_for_the_next_launch() {
     let d = temp("pumpsave");
     // Installing the tiny model switches recognition on: nothing else is asked for.
     let (mut s, lib) = fresh_library(&d, 64);
-    // without the detector (not bundled) photos without faces are left unsearched
+    // without the detector (downloaded, or built in with `ai-masks`) photos without faces are left unsearched
     let searching = install_yunet(&mut s);
     let (a, b, c) = import_three_photos(&mut s, &d);
     set_regions(&mut s, a, vec![region(0.1, Some("Ann")), region(0.5, None)]);
