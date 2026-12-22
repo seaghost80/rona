@@ -9,6 +9,8 @@
 //! Exception (documented in AGENTS.md): `crates/sysmem` holds LightCraft's other allowed `unsafe`
 //! (one FFI call), so it is exempt from `forbid(unsafe_code)` — it still needs the deny list, and
 //! carries it.
+//! Exception (documented in AGENTS.md): `apps/lightcraft-android` reaches Android's storage pickers
+//! through JNI (`saf.rs`) and sets `HOME` at start-up, so it is exempt too; it carries the deny list.
 
 use std::path::PathBuf;
 
@@ -16,7 +18,7 @@ const DENY_LINTS: &[&str] =
     &["clippy::unwrap_used", "clippy::expect_used", "clippy::panic", "clippy::unimplemented", "clippy::todo", "clippy::unreachable"];
 
 /// Crate roots exempt from `forbid(unsafe_code)` (they still need the deny list).
-const UNSAFE_EXCEPTION: &[&str] = &["lightcraft-sysmem", "lightcraft-wincolor"];
+const UNSAFE_EXCEPTION: &[&str] = &["lightcraft-sysmem", "lightcraft-wincolor", "lightcraft-android"];
 
 #[derive(Debug, Clone)]
 pub struct CrateRoot {

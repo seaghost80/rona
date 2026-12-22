@@ -18,6 +18,7 @@
 //! LightCraft installs its own theme on the first frame (adding fonts any earlier drops the theme's
 //! `FontFamily::Name("semibold")` binding and egui panics).
 #![cfg(target_os = "android")]
+#![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::Sender;
